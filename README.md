@@ -1,0 +1,114 @@
+# Terminal Zero
+
+**We killed the Bloomberg Terminal and CoinGecko.** Type a ticker, a coin or a question and get a working market screen: quotes, charts, financials, insider and Congress trades, holders, options, crypto markets, sentiment and prediction-market odds. Every figure comes from a [Monid](https://monid.ai) tool call billed by the call, and the running cost sits in the corner of the screen next to the seat price it replaces.
+
+Built for [Burn The Chat](https://www.burnthechat.com/), the OpenUI buildathon. Application track, Best Use of Monid.
+
+| | Bloomberg Terminal | CoinGecko API Analyst | Terminal Zero |
+|---|---|---|---|
+| Price | about $2,665 a month per seat (reported; $31,980 a year) | $129 a month | about $0.06 for a full stock screen, about $0.01 for a crypto screen |
+| You pay for | the seat | the plan | the calls you make |
+
+## What it does
+
+There is no chat window. The command bar takes a request and the answer is a screen.
+
+| You type | You get |
+|---|---|
+| `NVDA` | quote, price chart, quarterly financials, insider and Congress trades, news |
+| `compare NVDA, AMD and INTC` | one chart rebased to percent change, a quote card per company |
+| `who holds NVDA, and show the options chain` | top institutional holders, near-the-money calls and puts |
+| `crypto overview` | top coins by market cap, Fear & Greed with its 30-day trend |
+| `bitcoin vs ethereum vs solana` | three coins on one rebased chart |
+| `what is moving today, and the odds of a Fed rate cut` | Nasdaq-100 movers, Polymarket odds |
+| `app store rankings for trading apps` | a live search of Monid's catalogue for a tool that covers it, with prices |
+
+Tickers in the movers table and coins in the markets table are clickable and open their own screen. Each screen ends with a few leads to the next one. Open screens stay as tabs.
+
+## How OpenUI does the work
+
+The model writes OpenUI Lang, not prose and not JSON. The program names which panels to draw and with which tickers or coin ids:
+
+```
+root = Screen("NVDA", [q, chart, fin, ins, news], [l1, l2])
+q = Quote("NVDA")
+chart = PriceChart(["NVDA"], "1y")
+fin = Financials("NVDA")
+ins = Insiders("NVDA")
+news = News("NVDA")
+l1 = Lead("Compare with AMD", "compare NVDA and AMD")
+l2 = Lead("Who holds it", "who holds NVDA")
+```
+
+- `src/library.tsx` defines a custom 17-component library with `defineComponent` and `createLibrary` from `@openuidev/react-lang`.
+- `openui generate` turns that library into a spec, and `generateSystemPrompt` from `@openuidev/lang-core` builds the system prompt from it (`src/app/api/screen/route.ts`).
+- The browser streams the program into `<Renderer>`, so the screen assembles as the model writes it.
+
+**The model never sees or writes a number.** It only chooses panels. Each panel then fetches its own data from `/api/data/[tool]`, so a figure on screen cannot be a model invention. The prompt forbids figures and the `Brief` component strips digits as a backstop.
+
+## How Monid does the work
+
+Every data panel maps to one Monid endpoint, called through `POST /v1/run` with a per-call cost cap. Prices are what Monid billed on 18 December 2026.
+
+| Panel | Monid provider and endpoint | Price per call |
+|---|---|---|
+| Quote | `nasdaq /get_stock_quote` + `stockanalysis /get_stock_statistics` | $0.01 + $0.01 |
+| Price chart | `nasdaq /get_stock_historical_quotes` | $0.01 |
+| Financials | `nasdaq /get_stock_financials` | $0.01 |
+| Insiders and Congress trades | `marketbeat /get_insider_trades` | $0.01 |
+| Holders | `nasdaq /get_stock_institutional_holdings` | $0.01 |
+| Options chain | `nasdaq /get_stock_option_chain` | $0.01 |
+| News | `nasdaq /get_stock_news` for a ticker, `litescrape /google/news` for a topic | $0.01 / $0.00015 |
+| Movers | `nasdaq /get_market_movers` | $0.01 |
+| Coin markets, coin card | `crawl4ai /coingecko/markets` | $0.00099 |
+| Coin chart | `defillama /coins/chart/{coins}` | $0.0003 |
+| Fear & Greed | `surf /market/fear-greed` | $0.012 |
+| Odds | `blockrun.ai /api/v1/pm/polymarket/markets` | $0.0085 |
+| Tool shelf | Monid's public catalogue search | free |
+
+- **Receipts:** the server returns Monid's billed amount with every response. The meter in the header adds them up, and the drawer lists every call in the session.
+- **Caching:** repeat calls inside five minutes are free and marked as cached. Daily closes, statements and filings are held for an hour.
+- **Runtime discovery:** when a request needs data no panel covers, the `ToolShelf` panel searches Monid's catalogue live and shows the matching tools with their prices.
+- **Adapters:** `src/lib/adapters.ts` maps each provider's payload into one normalised shape per panel (`src/lib/types.ts`), so a provider can be swapped without touching the interface.
+
+## Run it
+
+Needs Node 20 or newer.
+
+```bash
+npm install
+cp .env.example .env.local   # then fill in the keys
+npm run dev                  # http://localhost:3210
+```
+
+| Variable | Purpose |
+|---|---|
+| `MONID_API_KEY` | Live data. Without it every panel shows labelled sample data. |
+| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | Any OpenAI-compatible endpoint for composing screens. |
+| `GROQ_API_KEY` | Used when `LLM_API_KEY` is not set, with `openai/gpt-oss-120b`. |
+
+Both keys stay on the server. `npm run build` and `npm run typecheck` both pass.
+
+## What it does not replace
+
+- **Real-time feeds.** Quotes are as fresh as the provider's page, and repeat views are cached for five minutes.
+- **Bonds, FX, commodities and macro data.** Monid's catalogue had no tools for them when this was built.
+- **Bloomberg chat, order entry and analytics.** This covers the equity-research and crypto data screens.
+- **Speed on stocks.** The stock providers take five to ten seconds a call, so a stock screen fills in over about ten seconds. Crypto screens are much faster.
+
+The terminal shows data. It gives no buy or sell recommendations.
+
+## Layout
+
+```
+src/
+  library.tsx              OpenUI component library (the 17 panels)
+  terminal.tsx             panel frame, data hook, chart, formatting
+  app/page.tsx             command bar, tabs, cost meter, receipt drawer
+  app/api/screen/route.ts  streams OpenUI Lang from the model
+  app/api/data/[tool]/     one route for every panel's data
+  lib/monid.ts             Monid client: run, poll, cache, receipts, catalogue search
+  lib/adapters.ts          provider payload -> normalised panel data
+  lib/prompt.ts            composition rules and examples
+  lib/sample.ts            labelled sample data for running without a key
+```

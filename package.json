@@ -1,0 +1,35 @@
+{
+  "name": "terminal-zero",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "openui generate src/library.tsx --no-telemetry --spec --out src/generated/spec.json",
+    "predev": "npm run generate",
+    "dev": "next dev --port 3210",
+    "prebuild": "npm run generate",
+    "build": "next build",
+    "start": "next start --port 3210",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "@openuidev/lang-core": "^1.3.0",
+    "@openuidev/react-lang": "^1.3.0",
+    "lucide-react": "^1.94.0",
+    "next": "^16.4.6",
+    "openai": "^7.77.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@openuidev/cli": "^0.6.4",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2"
+  }
+}
