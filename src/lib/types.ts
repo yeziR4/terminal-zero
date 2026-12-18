@@ -8,6 +8,8 @@ export type Receipt = {
   cached: boolean;
   sample: boolean;
   at: number;
+  /** How long the call took, in milliseconds. 0 for cached and sample results. */
+  ms: number;
 };
 
 export type Envelope<T> = { data: T; receipts: Receipt[] };
@@ -31,7 +33,8 @@ export type Quote = {
   session?: string;
 };
 
-export type Point = { t: number; c: number };
+/** c is the close. Stock history also carries open, high, low and volume. */
+export type Point = { t: number; c: number; o?: number; h?: number; l?: number; v?: number };
 export type History = { symbol: string; range: string; points: Point[] };
 
 export type Period = { label: string; revenue?: number; grossProfit?: number; netIncome?: number; margin?: number };

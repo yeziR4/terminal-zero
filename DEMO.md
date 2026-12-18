@@ -5,7 +5,7 @@ The entry needs a roughly one-minute video on YouTube or Loom. This is a shot li
 ## Before recording
 
 - **Credits:** one cold run of this script costs about $0.08. Claim the $10 buildathon credit first; the balance was $0.34 on 18 December.
-- **Rehearse for free:** rename `.env.local` so `MONID_API_KEY` is not loaded and restart. Every panel then runs on labelled sample data, which is enough to practise timing. Put the key back before the real take.
+- **Rehearse for free:** open `http://localhost:3210/?sample=slow`. Every panel runs on labelled sample data with realistic waits, which is enough to practise timing. Drop `?sample=slow` for the real take.
 - **Start cold:** restart the server right before the take so nothing is cached and the meter shows real costs. Stop any dev server on port 3210 first.
 
   ```powershell
@@ -23,17 +23,17 @@ The entry needs a roughly one-minute video on YouTube or Loom. This is a shot li
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00–0:07 | Home screen. Point at the meter: "seat price $2,794/mo". | "A Bloomberg Terminal seat is about twenty-six hundred dollars a month. CoinGecko's API plan is another hundred and twenty-nine. This is Terminal Zero." |
-| 0:07–0:22 | Type `NVDA`, press Enter. Panels stream in: quote, chart, financials, insiders, news. Scroll once to show the insider and Congress trades. | "I type a ticker. The model writes OpenUI Lang and the screen builds itself. The model never writes a number. Every figure here is a Monid tool call." |
-| 0:22–0:29 | Click the meter. The receipt drawer lists each call and its price. | "Six calls. Six cents. Here is the receipt." |
+| 0:00–0:07 | Menu screen: the headline, the two struck-through prices, the tape running. | "A Bloomberg Terminal seat is about twenty-six hundred dollars a month. CoinGecko's API plan is another hundred and twenty-nine. This is Terminal Zero." |
+| 0:07–0:22 | Type `NVDA`, press Enter. The program streams into the right rail while the panels list the Monid calls they are waiting on, then fill in: quote, candles, financials, insiders, news. | "I type a ticker. On the right, the model is writing OpenUI Lang. The screen builds itself from it. The model never writes a number: every panel is a Monid tool call, and you can see each one run." |
+| 0:22–0:29 | Point at the Monid calls log in the rail, then the status bar total. | "Six calls. Six cents. Every call is on the receipt." |
 | 0:29–0:40 | Type `bitcoin vs ethereum vs solana, with sentiment`. Chart and Fear & Greed appear. Click the 1Y tab. | "Crypto works the same way. Three coins, one chart, market sentiment. That screen cost about a cent." |
 | 0:40–0:50 | Type `app store rankings for trading apps`. The tool shelf lists matching Monid tools with prices. | "And when I ask for something it has no panel for, it searches Monid's catalogue live and shows me the tool and what it costs." |
-| 0:50–0:60 | Open the receipt drawer again. Hold on the total beside the two list prices. | "Whole session: under ten cents. Pay for the call, not the seat. We killed the Bloomberg Terminal and CoinGecko." |
+| 0:50–0:60 | Hold on the status bar: session total beside the struck-through seat price. | "Whole session: under ten cents. Pay for the call, not the seat. We killed the Bloomberg Terminal and CoinGecko." |
 
 ## If a take goes wrong
 
 - **A panel shows an error:** the provider failed that call. Run the command again; the panels that worked come back from cache for free.
-- **The meter shows $0.00 with "cached":** the server was not restarted. Restart and go again.
+- **The status bar shows $0.0000 and the panels say "cached":** the server was not restarted. Restart and go again.
 - **"Monid declined the call":** the balance has run out.
 
 ## Entry form text (draft)

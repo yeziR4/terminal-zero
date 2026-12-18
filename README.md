@@ -15,7 +15,7 @@ There is no chat window. The command bar takes a request and the answer is a scr
 
 | You type | You get |
 |---|---|
-| `NVDA` | quote, price chart, quarterly financials, insider and Congress trades, news |
+| `NVDA` | quote, candles with volume, quarterly financials, insider and Congress trades, news |
 | `compare NVDA, AMD and INTC` | one chart rebased to percent change, a quote card per company |
 | `who holds NVDA, and show the options chain` | top institutional holders, near-the-money calls and puts |
 | `crypto overview` | top coins by market cap, Fear & Greed with its 30-day trend |
@@ -23,7 +23,7 @@ There is no chat window. The command bar takes a request and the answer is a scr
 | `what is moving today, and the odds of a Fed rate cut` | Nasdaq-100 movers, Polymarket odds |
 | `app store rankings for trading apps` | a live search of Monid's catalogue for a tool that covers it, with prices |
 
-Tickers in the movers table and coins in the markets table are clickable and open their own screen. Each screen ends with a few leads to the next one. Open screens stay as tabs.
+Tickers in the movers table, coins in the markets table and every coin on the tape are clickable and open their own screen. Each screen ends with a few leads to the next one. Open screens stay as tabs.
 
 ## How OpenUI does the work
 
@@ -42,7 +42,7 @@ l2 = Lead("Who holds it", "who holds NVDA")
 
 - `src/library.tsx` defines a custom 17-component library with `defineComponent` and `createLibrary` from `@openuidev/react-lang`.
 - `openui generate` turns that library into a spec, and `generateSystemPrompt` from `@openuidev/lang-core` builds the system prompt from it (`src/app/api/screen/route.ts`).
-- The browser streams the program into `<Renderer>`, so the screen assembles as the model writes it.
+- The browser streams the program into `<Renderer>`, so the screen assembles as the model writes it. The rail on the right shows the program itself, line by line, as it arrives.
 
 **The model never sees or writes a number.** It only chooses panels. Each panel then fetches its own data from `/api/data/[tool]`, so a figure on screen cannot be a model invention. The prompt forbids figures and the `Brief` component strips digits as a backstop.
 
@@ -66,7 +66,9 @@ Every data panel maps to one Monid endpoint, called through `POST /v1/run` with 
 | Odds | `blockrun.ai /api/v1/pm/polymarket/markets` | $0.0085 |
 | Tool shelf | Monid's public catalogue search | free |
 
-- **Receipts:** the server returns Monid's billed amount with every response. The meter in the header adds them up, and the drawer lists every call in the session.
+- **Look:** the palette and type follow Monid's own site (near-black, white ink, its electric blue, JetBrains Mono and Outfit). Stock and coin logos are decoration loaded straight by the browser from public logo hosts (Parqet for tickers, CoinCap for coins); when one is missing a lettered tile stands in. No figure comes from them.
+- **Calls in view:** while a panel waits it lists the Monid endpoint it is calling, the list price and a running clock. When it lands, a line under the panel shows the amount Monid billed and how long the call took.
+- **Receipts:** the rail on the right logs every call in the session, and the status bar keeps the running total beside the seat prices it replaces.
 - **Caching:** repeat calls inside five minutes are free and marked as cached. Daily closes, statements and filings are held for an hour.
 - **Runtime discovery:** when a request needs data no panel covers, the `ToolShelf` panel searches Monid's catalogue live and shows the matching tools with their prices.
 - **Adapters:** `src/lib/adapters.ts` maps each provider's payload into one normalised shape per panel (`src/lib/types.ts`), so a provider can be swapped without touching the interface.
@@ -89,6 +91,8 @@ npm run dev                  # http://localhost:3210
 
 Both keys stay on the server. `npm run build` and `npm run typecheck` both pass.
 
+Add `?sample` to the address (`http://localhost:3210/?sample`) to run every panel on labelled sample data without spending credit, or `?sample=slow` to rehearse with realistic waits.
+
 ## What it does not replace
 
 - **Real-time feeds.** Quotes are as fresh as the provider's page, and repeat views are cached for five minutes.
@@ -103,12 +107,13 @@ The terminal shows data. It gives no buy or sell recommendations.
 ```
 src/
   library.tsx              OpenUI component library (the 17 panels)
-  terminal.tsx             panel frame, data hook, chart, formatting
-  app/page.tsx             command bar, tabs, cost meter, receipt drawer
+  terminal.tsx             panel frame, data hook, candle chart, formatting
+  app/page.tsx             command line, tape, screen tabs, program and call rail, status bar
   app/api/screen/route.ts  streams OpenUI Lang from the model
   app/api/data/[tool]/     one route for every panel's data
   lib/monid.ts             Monid client: run, poll, cache, receipts, catalogue search
   lib/adapters.ts          provider payload -> normalised panel data
+  lib/routes.ts            which Monid endpoint each panel calls, and its list price
   lib/prompt.ts            composition rules and examples
   lib/sample.ts            labelled sample data for running without a key
 ```

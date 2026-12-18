@@ -47,7 +47,12 @@ function series(key: string, range: string, last: number): T.Point[] {
   const out: number[] = [last];
   for (let i = 1; i < n; i++) out.push(out[i - 1] / (1 + (r() - 0.47) * 0.035));
   const end = Date.UTC(2026, 11, 18, 21);
-  return out.reverse().map((c, i) => ({ t: end - (n - 1 - i) * step, c: Math.round(c * 100) / 100 }));
+  const closes = out.reverse();
+  return closes.map((c, i) => {
+    const o = i ? closes[i - 1] * (1 + (r() - 0.5) * 0.008) : c * 0.995;
+    const round = (x: number) => Math.round(x * 100) / 100;
+    return { t: end - (n - 1 - i) * step, c: round(c), o: round(o), h: round(Math.max(o, c) * (1 + r() * 0.012)), l: round(Math.min(o, c) * (1 - r() * 0.012)), v: Math.round(2e7 + r() * 9e7) };
+  });
 }
 
 export function sample(tool: T.ToolName, p: Record<string, string>): unknown {
@@ -158,11 +163,11 @@ export function sample(tool: T.ToolName, p: Record<string, string>): unknown {
     }
     case "coin_history": {
       const coin = sample("coin", p) as T.CoinRow;
-      return { symbol: coin.symbol, range: p.range || "1m", points: series(coin.id, p.range || "1m", coin.price) } satisfies T.History;
+      return { symbol: coin.symbol, range: p.range || "1m", points: series(coin.id, p.range || "1m", coin.price).map(({ t, c }) => ({ t, c })) } satisfies T.History;
     }
     case "fear_greed": {
       const value = Math.round(20 + r() * 60);
-      return { value, label: value < 30 ? "Fear" : value < 55 ? "Neutral" : "Greed", history: series("fg", "1m", value).map((x) => ({ t: x.t, c: Math.max(5, Math.min(95, x.c)) })) } satisfies T.FearGreed;
+      return { value, label: value < 30 ? "Fear" : value < 55 ? "Neutral" : "Greed", history: series("fg", "1m", value).map((x) => ({ t: x.t, c: Math.round(Math.max(5, Math.min(95, x.c))) })) } satisfies T.FearGreed;
     }
     case "odds":
       return {

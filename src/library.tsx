@@ -1,11 +1,10 @@
 // The component library the model writes screens with. Each data panel names WHAT to show;
 // the panel itself fetches live figures through Monid, so no number is ever written by the model.
 import { createLibrary, defineComponent } from "@openuidev/react-lang";
-import { ArrowRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod/v4";
 import type * as T from "./lib/types";
-import { LineChart, Panel, Sym, Tabs, fmt, tone, useData, useDesk } from "./terminal";
+import { Chart, Logo, Panel, RangeBar, Sym, Tabs, arrow, fmt, merge, tone, useData, useDesk } from "./terminal";
 
 const symbol = z.string().describe("Exchange ticker in capitals, e.g. NVDA");
 const coinId = z.string().describe("Lowercase coin id, e.g. bitcoin, ethereum, solana");
@@ -33,27 +32,31 @@ const Quote = defineComponent({
     const state = useData<T.Quote>("quote", { symbol: props.symbol });
     const q = state.data;
     return (
-      <Panel title={props.symbol} tag={[q?.exchange, q?.session].filter(Boolean).join(" · ") || undefined} state={state}>
+      <Panel title={props.symbol} tag={[q?.exchange, q?.session].filter(Boolean).join(" · ") || undefined} logo={<Logo kind="stock" symbol={props.symbol} />} state={state}>
         {q && (
-          <>
+          <div className="quote">
             <div className="hero">
-              <div>
+              <Logo kind="stock" symbol={props.symbol} size={44} />
+              <div className="grow">
                 <small>{q.name}</small>
-                <strong>{fmt.money(q.price)}</strong>
+                <strong>{fmt.num(q.price)}</strong>
+                <span className="ccy">USD</span>
               </div>
               <span className={"delta " + tone(q.change)}>
-                {fmt.delta(q.change)} · {fmt.pct(q.changePct)}
+                {arrow(q.change)} {fmt.delta(q.change)} <b>{fmt.pct(q.changePct)}</b>
               </span>
             </div>
+            <div className="ranges">
+              <RangeBar label="Day" low={q.low} high={q.high} value={q.price} />
+              <RangeBar label="52W" low={q.week52Low} high={q.week52High} value={q.price} />
+            </div>
             <dl className="stats">
-              <Stat label="Prev close" value={fmt.money(q.prevClose)} />
-              <Stat label="Day range" value={`${fmt.num(q.low)} – ${fmt.num(q.high)}`} />
-              <Stat label="52w range" value={`${fmt.num(q.week52Low)} – ${fmt.num(q.week52High)}`} />
+              <Stat label="Prev close" value={fmt.num(q.prevClose)} />
               <Stat label="Volume" value={fmt.big(q.volume)} />
               <Stat label="Market cap" value={fmt.big(q.marketCap, "$")} />
               <Stat label="P/E" value={fmt.num(q.pe, 1)} />
             </dl>
-          </>
+          </div>
         )}
       </Panel>
     );
@@ -62,22 +65,23 @@ const Quote = defineComponent({
 
 const PriceChart = defineComponent({
   name: "PriceChart",
-  description: "Price history line chart for one to four stock tickers. With several tickers it rebases them to percent change, which is how to compare companies. The reader can switch the range.",
+  description: "Price history chart for one to four stock tickers: candles and volume for one ticker. With several tickers it rebases them to percent change, which is how to compare companies. The reader can switch the range.",
   props: z.object({ symbols: z.array(symbol).min(1).max(4), range: range.optional() }),
   component: function PriceChart({ props }) {
     const [span, setSpan] = useState<Range>(asRange(props.range, "1y"));
+    // The argument can arrive half-written while the screen streams, so follow it until it settles.
+    useEffect(() => setSpan(asRange(props.range, "1y")), [props.range]);
     const symbols = props.symbols.slice(0, 4);
     const states = [0, 1, 2, 3].map((i) =>
       // eslint-disable-next-line react-hooks/rules-of-hooks
       useData<T.History>("history", { symbol: symbols[i] ?? symbols[0], range: span }, i < symbols.length),
     ).slice(0, symbols.length);
     const missing = symbols.filter((_, i) => states[i].error);
-    // One missing series should not blank the chart for the others.
-    const state = { loading: states.some((s) => s.loading), error: missing.length === symbols.length ? states[0].error : undefined, sample: states.some((s) => s.sample) };
+    const state = merge(states);
     return (
-      <Panel title={symbols.join(" vs ")} tag="Price" wide state={state} actions={<Tabs label="Range" value={span} options={RANGES} onChange={setSpan} />}>
+      <Panel title={symbols.join(" vs ")} tag="Price" wide logo={symbols.map((s) => <Logo key={s} kind="stock" symbol={s} />)} state={state} actions={<Tabs label="Range" value={span} options={RANGES} onChange={setSpan} />}>
         {!!missing.length && !state.error && <p className="line">No price history came back for {missing.join(", ")}.</p>}
-        <LineChart series={states.map((s, i) => ({ name: symbols[i], points: s.data?.points ?? [] }))} />
+        <Chart kind="stock" series={states.map((s, i) => ({ name: symbols[i], points: s.data?.points ?? [] }))} />
       </Panel>
     );
   },
@@ -92,7 +96,7 @@ const Financials = defineComponent({
     const periods = state.data?.periods ?? [];
     const max = Math.max(...periods.map((p) => p.revenue ?? 0), 1);
     return (
-      <Panel title={props.symbol + " financials"} tag="Statements" state={state}>
+      <Panel title={props.symbol + " financials"} tag="Statements" logo={<Logo kind="stock" symbol={props.symbol} />} state={state}>
         <table>
           <thead>
             <tr>
@@ -133,7 +137,7 @@ const Insiders = defineComponent({
     const trades = (state.data?.trades ?? []).filter((t) => side === "all" || t.side.toLowerCase() === side);
     const net = (state.data?.trades ?? []).reduce((sum, t) => sum + (t.side === "Buy" ? 1 : -1) * (t.value ?? 0), 0);
     return (
-      <Panel title={props.symbol + " insiders"} tag="Form 4 · Congress" state={state} actions={<Tabs label="Side" value={side} options={["all", "buy", "sell"] as const} onChange={setSide} />}>
+      <Panel title={props.symbol + " insiders"} tag="Form 4 · Congress" logo={<Logo kind="stock" symbol={props.symbol} />} state={state} actions={<Tabs label="Side" value={side} options={["all", "buy", "sell"] as const} onChange={setSide} />}>
         <p className="line">
           Net company-insider flow <b className={tone(net)}>{fmt.big(net, "$")}</b>
         </p>
@@ -174,7 +178,7 @@ const Holders = defineComponent({
   component: function Holders({ props }) {
     const state = useData<T.Holders>("holders", { symbol: props.symbol });
     return (
-      <Panel title={props.symbol + " holders"} tag={state.data?.institutionalPct ? state.data.institutionalPct.toFixed(1) + "% institutional" : "13F"} state={state}>
+      <Panel title={props.symbol + " holders"} tag={state.data?.institutionalPct ? state.data.institutionalPct.toFixed(1) + "% institutional" : "13F"} logo={<Logo kind="stock" symbol={props.symbol} />} state={state}>
         <table>
           <thead>
             <tr>
@@ -209,7 +213,7 @@ const OptionsChain = defineComponent({
     const [leg, setLeg] = useState<"calls" | "puts">("calls");
     const o = state.data;
     return (
-      <Panel title={props.symbol + " options"} tag={o?.expiry} state={state} actions={<Tabs label="Leg" value={leg} options={["calls", "puts"] as const} onChange={setLeg} />}>
+      <Panel title={props.symbol + " options"} tag={o?.expiry} logo={<Logo kind="stock" symbol={props.symbol} />} state={state} actions={<Tabs label="Leg" value={leg} options={["calls", "puts"] as const} onChange={setLeg} />}>
         <table>
           <thead>
             <tr>
@@ -250,7 +254,7 @@ const News = defineComponent({
     const isTicker = /^[A-Z.]{1,6}$/.test(props.topic);
     const state = useData<T.News>("news", isTicker ? { symbol: props.topic } : { query: props.topic });
     return (
-      <Panel title={props.topic + " news"} tag="Headlines" state={state}>
+      <Panel title={props.topic + " news"} tag="Headlines" logo={isTicker ? <Logo kind="stock" symbol={props.topic} /> : undefined} state={state}>
         <ul className="news">
           {(state.data?.items ?? []).map((n, i) => (
             <li key={i}>
@@ -328,7 +332,7 @@ const CoinMarkets = defineComponent({
               <tr key={c.id}>
                 <td className="muted">{c.rank}</td>
                 <td>
-                  <Sym symbol={c.symbol} command={c.name + " coin"} /> <small>{c.name}</small>
+                  <Sym kind="coin" symbol={c.symbol} command={c.name + " coin"} /> <small>{c.name}</small>
                 </td>
                 <td className="r">{fmt.money(c.price)}</td>
                 <td className={"r " + tone(c.change24h)}>{fmt.pct(c.change24h)}</td>
@@ -352,22 +356,27 @@ const Coin = defineComponent({
     const state = useData<T.CoinRow>("coin", { id: props.id });
     const c = state.data;
     return (
-      <Panel title={c?.symbol ?? props.id} tag={c?.rank ? "Rank #" + c.rank : "Crypto"} state={state}>
+      <Panel title={c?.symbol ?? props.id} tag={c?.rank ? "Rank #" + c.rank : "Crypto"} logo={c ? <Logo kind="coin" symbol={c.symbol} /> : undefined} state={state}>
         {c && (
-          <>
+          <div className="quote">
             <div className="hero">
-              <div>
+              <Logo kind="coin" symbol={c.symbol} size={44} />
+              <div className="grow">
                 <small>{c.name}</small>
-                <strong>{fmt.money(c.price)}</strong>
+                <strong>{fmt.num(c.price, c.price < 1 ? 4 : 2)}</strong>
+                <span className="ccy">USD</span>
               </div>
-              <span className={"delta " + tone(c.change24h)}>{fmt.pct(c.change24h)} · 24h</span>
+              <span className={"delta " + tone(c.change24h)}>
+                {arrow(c.change24h)} <b>{fmt.pct(c.change24h)}</b> 24H
+              </span>
             </div>
             <dl className="stats">
               <Stat label="All-time high" value={fmt.money(c.ath)} />
+              <Stat label="From ATH" value={c.ath ? fmt.pct(fromAth(c)) : "—"} className="down" />
               <Stat label="Market cap" value={fmt.big(c.marketCap, "$")} />
               <Stat label="Volume 24h" value={fmt.big(c.volume24h, "$")} />
             </dl>
-          </>
+          </div>
         )}
       </Panel>
     );
@@ -380,17 +389,18 @@ const CoinChart = defineComponent({
   props: z.object({ ids: z.array(coinId).min(1).max(4), range: range.optional() }),
   component: function CoinChart({ props }) {
     const [span, setSpan] = useState<Range>(asRange(props.range, "6m"));
+    useEffect(() => setSpan(asRange(props.range, "6m")), [props.range]);
     const ids = props.ids.slice(0, 4);
     const states = [0, 1, 2, 3].map((i) =>
       // eslint-disable-next-line react-hooks/rules-of-hooks
       useData<T.History>("coin_history", { id: ids[i] ?? ids[0], range: span }, i < ids.length),
     ).slice(0, ids.length);
     const missing = ids.filter((_, i) => states[i].error);
-    const state = { loading: states.some((s) => s.loading), error: missing.length === ids.length ? states[0].error : undefined, sample: states.some((s) => s.sample) };
+    const state = merge(states);
     return (
-      <Panel title={ids.join(" vs ")} tag="Price" wide state={state} actions={<Tabs label="Range" value={span} options={RANGES} onChange={setSpan} />}>
+      <Panel title={ids.join(" vs ")} tag="Price" wide logo={states.map((s, i) => (s.data?.symbol ? <Logo key={ids[i]} kind="coin" symbol={s.data.symbol} /> : null))} state={state} actions={<Tabs label="Range" value={span} options={RANGES} onChange={setSpan} />}>
         {!!missing.length && !state.error && <p className="line">No price history came back for {missing.join(", ")}.</p>}
-        <LineChart series={states.map((s, i) => ({ name: s.data?.symbol ?? ids[i], points: s.data?.points ?? [] }))} />
+        <Chart kind="coin" series={states.map((s, i) => ({ name: s.data?.symbol ?? ids[i], points: s.data?.points ?? [] }))} />
       </Panel>
     );
   },
@@ -406,22 +416,25 @@ const FearGreed = defineComponent({
     return (
       <Panel title="Fear & Greed" tag="Crypto sentiment" state={state}>
         {g && (
-          <>
+          <div className="fg">
             <div className="hero">
               <div>
                 <small>{g.label}</small>
-                <strong>{g.value}</strong>
+                <strong className={g.value < 45 ? "down" : g.value > 55 ? "up" : ""}>{g.value}</strong>
+                <span className="ccy">/ 100</span>
               </div>
             </div>
-            <div className="gauge" role="img" aria-label={`Index ${g.value} of 100, ${g.label}`}>
-              <i style={{ left: `${g.value}%` }} />
-            </div>
-            <div className="axis muted">
-              <span>Extreme fear</span>
-              <span>Extreme greed</span>
+            <div>
+              <div className="gauge" role="img" aria-label={`Index ${g.value} of 100, ${g.label}`}>
+                <i style={{ left: `${g.value}%` }} />
+              </div>
+              <div className="axis muted">
+                <span>Extreme fear</span>
+                <span>Extreme greed</span>
+              </div>
             </div>
             {g.history.length > 2 && (
-              <>
+              <div>
                 <svg className="spark" viewBox="0 0 300 48" preserveAspectRatio="none" role="img" aria-label={`Index over the last ${g.history.length} days`}>
                   <polyline fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" points={g.history.map((p, i) => `${(i / (g.history.length - 1)) * 300},${46 - (p.c / 100) * 44}`).join(" ")} />
                 </svg>
@@ -431,9 +444,9 @@ const FearGreed = defineComponent({
                   </span>
                   <span>Today: {g.value}</span>
                 </div>
-              </>
+              </div>
             )}
-          </>
+          </div>
         )}
       </Panel>
     );
@@ -520,7 +533,7 @@ const Lead = defineComponent({
     const { run, busy } = useDesk();
     return (
       <button className="lead" disabled={busy} onClick={() => run(props.command)}>
-        {props.label} <ArrowRight size={15} />
+        <span aria-hidden>&gt;</span> {props.label}
       </button>
     );
   },
@@ -539,7 +552,10 @@ const Screen = defineComponent({
   component: function Screen({ props, renderNode }) {
     return (
       <article className="screen">
-        <h2>{props.title}</h2>
+        <h2>
+          {props.title}
+          <small>{(props.panels ?? []).length} panels · composed in OpenUI Lang</small>
+        </h2>
         <div className="grid">{renderNode(props.panels)}</div>
         {!!props.leads?.length && <nav className="leads">{renderNode(props.leads)}</nav>}
       </article>

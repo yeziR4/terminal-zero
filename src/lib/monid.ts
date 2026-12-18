@@ -6,7 +6,7 @@ import { sample } from "./sample";
 
 export { MonidError };
 
-export type Run = { output: unknown; cost: number; cached: boolean };
+export type Run = { output: unknown; cost: number; cached: boolean; ms: number };
 const cache = new Map<string, { at: number; output: unknown }>();
 const TTL = 5 * 60 * 1000;
 // Filings, statements and daily closes change at most once a day, so they are held longer.
@@ -20,7 +20,8 @@ export const live = () => Boolean(process.env.MONID_API_KEY);
 export async function run(provider: string, endpoint: string, input: unknown, signal?: AbortSignal): Promise<Run> {
   const key = JSON.stringify([provider, endpoint, input]);
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < (SLOW.test(endpoint) ? SLOW_TTL : TTL)) return { output: hit.output, cost: 0, cached: true };
+  if (hit && Date.now() - hit.at < (SLOW.test(endpoint) ? SLOW_TTL : TTL)) return { output: hit.output, cost: 0, cached: true, ms: 0 };
+  const started = Date.now();
 
   const response = await fetch("https://api.monid.ai/v1/run", {
     method: "POST",
@@ -45,7 +46,7 @@ export async function run(provider: string, endpoint: string, input: unknown, si
 
   const billed = result?.cost?.value;
   cache.set(key, { at: Date.now(), output: result.output });
-  return { output: result.output, cost: typeof billed === "number" ? billed : 0, cached: false };
+  return { output: result.output, cost: typeof billed === "number" ? billed : 0, cached: false, ms: Date.now() - started };
 }
 
 /** Free catalogue search. Works without a key, so runtime discovery is always live. */
@@ -84,14 +85,16 @@ export async function callTool(tool: ToolName, params: Record<string, string>, s
   const at = Date.now();
   if (tool === "discover") {
     const data = await discover(params.query || "", signal);
-    return { data, receipts: [{ tool, provider: "monid", endpoint: "/discover", cost: 0, cached: false, sample: false, at }] satisfies Receipt[] };
+    return { data, receipts: [{ tool, provider: "monid", endpoint: "/public/v1/endpoints", cost: 0, cached: false, sample: false, at, ms: Date.now() - at }] satisfies Receipt[] };
   }
-  if (!live()) {
-    return { data: sample(tool, params), receipts: [{ tool, provider: "sample", endpoint: "/" + tool, cost: 0, cached: false, sample: true, at }] satisfies Receipt[] };
+  // ?sample in the page address forces sample data, so the interface can be rehearsed without spending credit.
+  if (!live() || params.sample) {
+    if (params.sample === "slow") await new Promise((resolve) => setTimeout(resolve, 1500 + Math.random() * 3000));
+    return { data: sample(tool, params), receipts: [{ tool, provider: "sample", endpoint: "/" + tool, cost: 0, cached: false, sample: true, at, ms: 0 }] satisfies Receipt[] };
   }
   const { data, calls } = await adapters[tool](params, (provider, endpoint, input) => run(provider, endpoint, input, signal));
   return {
     data,
-    receipts: calls.map((c) => ({ tool, provider: c.provider, endpoint: c.endpoint, cost: c.run.cost, cached: c.run.cached, sample: false, at })) satisfies Receipt[],
+    receipts: calls.map((c) => ({ tool, provider: c.provider, endpoint: c.endpoint, cost: c.run.cost, cached: c.run.cached, sample: false, at, ms: c.run.ms })) satisfies Receipt[],
   };
 }

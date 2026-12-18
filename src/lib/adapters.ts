@@ -34,10 +34,21 @@ async function nasdaqHistory(symbol: string, span: string, run: Runner) {
     queryParams: { symbol, limit: want + 5, from_date: from },
   });
   let points: T.Point[] = rows((call.output as any)?.data?.data?.tradesTable)
-    .map((r) => ({ t: day(r.date), c: num(r.close) }))
-    .filter((p): p is T.Point => p.c !== undefined && !Number.isNaN(p.t))
+    .map((r) => ({ t: day(r.date), c: num(r.close), o: num(r.open), h: num(r.high), l: num(r.low), v: num(r.volume) }))
+    .filter((p) => p.c !== undefined && !Number.isNaN(p.t))
+    .map((p) => p as T.Point)
     .sort((a, b) => a.t - b.t);
-  if (points.length > 400) points = points.filter((_, i) => i % 5 === 0 || i === points.length - 1);
+  // Long ranges are folded into weekly bars: first open, highest high, lowest low, last close, summed volume.
+  if (points.length > 400) {
+    const weeks: T.Point[] = [];
+    for (let i = 0; i < points.length; i += 5) {
+      const week = points.slice(i, i + 5);
+      const highs = week.map((p) => p.h ?? p.c);
+      const lows = week.map((p) => p.l ?? p.c);
+      weeks.push({ t: week[week.length - 1].t, o: week[0].o ?? week[0].c, h: Math.max(...highs), l: Math.min(...lows), c: week[week.length - 1].c, v: week.reduce((sum, p) => sum + (p.v ?? 0), 0) });
+    }
+    points = weeks;
+  }
   return { points, call: { provider: "nasdaq", endpoint: "/get_stock_historical_quotes", run: call } };
 }
 
