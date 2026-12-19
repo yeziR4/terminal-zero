@@ -3,6 +3,7 @@
 import type * as T from "./types";
 import { MonidError } from "./errors";
 import type { Run } from "./monid";
+import { seoAdapters } from "./seo";
 
 type Call = { provider: string; endpoint: string; run: Run };
 type Runner = (provider: string, endpoint: string, input: unknown) => Promise<Run>;
@@ -71,6 +72,8 @@ async function coinRows(ids: string, limit: number, run: Runner) {
 const TITLE = /^(.*?[a-zI.)])\s*((?:EVP|SVP|VP|CEO|CFO|COO|CTO|CAO|CIO|Director|Insider|Major Shareholder|General Counsel|President|Chairman|Chief [A-Za-z ]+|Treasurer|Secretary|House|Senate)\b.*)$/;
 
 export const adapters: Record<Exclude<T.ToolName, "discover">, Adapter> = {
+  ...seoAdapters,
+
   async quote({ symbol }, run) {
     const sym = symbol.toUpperCase();
     const [quote, stats] = await Promise.allSettled([

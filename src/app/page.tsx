@@ -10,9 +10,9 @@ type Screen = { id: number; command: string; program: string; streaming: boolean
 // List prices of the subscriptions this terminal stands in for, per month. Bloomberg's is the widely reported figure.
 const REPLACED = [
   { name: "Bloomberg Terminal", monthly: 2665, note: "reported list price, per seat", now: "about $0.06 a stock screen" },
-  { name: "CoinGecko API Analyst", monthly: 129, note: "published plan price", now: "about $0.01 a crypto screen" },
+  { name: "Semrush", monthly: 139.95, note: "published entry plan", now: "about $0.10 a site report" },
 ];
-const SEAT = REPLACED.reduce((sum, r) => sum + r.monthly, 0);
+const SEAT = Math.round(REPLACED.reduce((sum, r) => sum + r.monthly, 0));
 
 // desk, command, what you get, rough cost of the screen at list prices, and the marks shown beside the command
 const MENU: [string, string, string, string, string[]][] = [
@@ -20,8 +20,11 @@ const MENU: [string, string, string, string, string[]][] = [
   ["EQUITY", "compare NVDA, AMD and INTC", "One rebased chart, a quote per company", "≈ $0.09", ["stock:NVDA", "stock:AMD", "stock:INTC"]],
   ["FLOW", "who is buying TSLA", "Insiders, Congress and institutions", "≈ $0.04", ["stock:TSLA"]],
   ["MARKET", "market movers", "What is moving today", "≈ $0.01", ["stock:AAPL", "stock:MSFT", "stock:AMZN"]],
+  ["SEO", "stripe.com", "Authority, traffic, keywords, rivals, top pages", "≈ $0.10", ["site:stripe.com"]],
+  ["SEO", "compare notion.so and coda.io", "Link growth, keyword gap, a card per site", "≈ $0.14", ["site:notion.so", "site:coda.io"]],
+  ["SEO", "keyword ideas for invoice software", "Volume, difficulty, and who ranks today", "≈ $0.02", []],
+  ["SEO", "audit linear.app", "Lighthouse scores and what to fix", "≈ $0.04", ["site:linear.app"]],
   ["CRYPTO", "crypto overview", "Top coins, sentiment, history", "≈ $0.01", ["coin:BTC", "coin:ETH", "coin:SOL"]],
-  ["CRYPTO", "bitcoin vs ethereum this year", "Two coins on one chart", "< $0.01", ["coin:BTC", "coin:ETH"]],
   ["EVENTS", "odds of a Fed rate cut", "Prediction-market probabilities", "< $0.01", []],
   ["ANY", "app store rankings for trading apps", "Finds a Monid tool at runtime", "free", []],
 ];
@@ -241,7 +244,7 @@ export default function Page() {
                 cursor.current = Math.max(-1, Math.min(list.length - 1, cursor.current + (e.key === "ArrowUp" ? 1 : -1)));
                 setInput(cursor.current < 0 ? "" : list[cursor.current]);
               }}
-              placeholder="TICKER, COIN OR QUESTION"
+              placeholder="TICKER, COIN, DOMAIN OR QUESTION"
               aria-label="Command"
               autoFocus
               spellCheck={false}
@@ -303,12 +306,12 @@ export default function Page() {
                   <div>
                     <p className={"pill" + (sample ? " sample" : "")}>
                       <i />
-                      {sample ? "Sample data" : "Live"} · 14 Monid endpoints · 8 providers · screens in OpenUI
+                      {sample ? "Sample data" : "Live"} · 26 Monid endpoints · 10 providers · screens in OpenUI
                     </p>
                     <h1>
                       We killed the <s>Bloomberg Terminal</s>
                       <br />
-                      and <s>CoinGecko</s>.
+                      and <s>Semrush</s>.
                     </h1>
                   </div>
                   <Skull size={132} className="skull" />
@@ -322,7 +325,7 @@ export default function Page() {
                         </td>
                         <td>{r.name}</td>
                         <td className="r">
-                          <s>${r.monthly.toLocaleString("en-US")}/mo</s>
+                          <s>${r.monthly.toLocaleString("en-US", { maximumFractionDigits: 2 })}/mo</s>
                         </td>
                         <td className="muted">{r.note}</td>
                         <td className="now">{r.now}</td>
@@ -331,8 +334,8 @@ export default function Page() {
                   </tbody>
                 </table>
                 <p className="how">
-                  Type a ticker, a coin or a question. The model writes an OpenUI program, the screen builds itself, and every figure on it is a Monid
-                  tool call billed by the call. The model never writes a number.
+                  Type a ticker, a coin, a domain or a question. The model writes an OpenUI program, the screen builds itself, and every figure on it
+                  is a Monid tool call billed by the call. The model never writes a number.
                 </p>
                 <table className="menu">
                   <thead>
@@ -352,7 +355,7 @@ export default function Page() {
                             <button onClick={(e) => (e.stopPropagation(), run(command))}>{command}</button>
                             <span className="marks">
                               {marks.map((m) => (
-                                <Logo key={m} kind={m.startsWith("coin") ? "coin" : "stock"} symbol={m.split(":")[1]} size={16} />
+                                <Logo key={m} kind={m.split(":")[0] as "stock" | "coin" | "site"} symbol={m.split(":")[1]} size={16} />
                               ))}
                             </span>
                           </span>

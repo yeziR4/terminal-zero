@@ -11,7 +11,8 @@ const cache = new Map<string, { at: number; output: unknown }>();
 const TTL = 5 * 60 * 1000;
 // Filings, statements and daily closes change at most once a day, so they are held longer.
 const SLOW_TTL = 60 * 60 * 1000;
-const SLOW = /historical_quotes|financials|statistics|institutional_holdings|insider_trades|fear-greed/;
+// Rankings and link counts are monthly snapshots, so the SEO desk's calls are held for the hour as well.
+const SLOW = /historical_quotes|financials|statistics|institutional_holdings|insider_trades|fear-greed|^\/labs\/|^\/backlinks\/|domain-rating/;
 const MAX_COST = 0.06;
 
 export const live = () => Boolean(process.env.MONID_API_KEY);

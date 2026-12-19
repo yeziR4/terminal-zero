@@ -8,7 +8,7 @@ const display = Outfit({ subsets: ["latin"], weight: ["600"], variable: "--font-
 
 export const metadata: Metadata = {
   title: "Terminal Zero",
-  description: "A market terminal that answers with screens: stocks, crypto and prediction markets, paid per call through Monid.",
+  description: "A research terminal that answers with screens: stocks, crypto, prediction markets and SEO, paid per call through Monid.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

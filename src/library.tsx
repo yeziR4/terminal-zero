@@ -4,6 +4,7 @@ import { createLibrary, defineComponent } from "@openuidev/react-lang";
 import { useEffect, useState } from "react";
 import { z } from "zod/v4";
 import type * as T from "./lib/types";
+import { Backlinks, KeywordGap, KeywordIdeas, LinkGrowth, PageAudit, Rankings, Rivals, Serp, Site, TopPages } from "./seo";
 import { Chart, Logo, Panel, RangeBar, Sym, Tabs, arrow, fmt, merge, tone, useData, useDesk } from "./terminal";
 
 const symbol = z.string().describe("Exchange ticker in capitals, e.g. NVDA");
@@ -492,7 +493,7 @@ const Odds = defineComponent({
 
 const ToolShelf = defineComponent({
   name: "ToolShelf",
-  description: "Live search of Monid's tool catalogue for data this terminal has no panel for (e.g. 'patent filings', 'app store rankings', 'flight prices'). Shows matching tools with the price of one call. Use whenever the request is outside stocks, crypto, news and prediction markets.",
+  description: "Live search of Monid's tool catalogue for data this terminal has no panel for (e.g. 'patent filings', 'app store rankings', 'flight prices'). Shows matching tools with the price of one call. Use whenever the request is outside stocks, crypto, news, prediction markets and website search (SEO) research.",
   props: z.object({ need: z.string().describe("Plain 2-5 word description of the data needed") }),
   component: function ToolShelf({ props }) {
     const state = useData<T.Catalog>("discover", { query: props.need });
@@ -539,13 +540,13 @@ const Lead = defineComponent({
   },
 });
 
-const panel = z.union([Quote.ref, PriceChart.ref, Financials.ref, Insiders.ref, Holders.ref, OptionsChain.ref, News.ref, Movers.ref, CoinMarkets.ref, Coin.ref, CoinChart.ref, FearGreed.ref, Odds.ref, ToolShelf.ref, Brief.ref]);
+const panel = z.union([Quote.ref, PriceChart.ref, Financials.ref, Insiders.ref, Holders.ref, OptionsChain.ref, News.ref, Movers.ref, CoinMarkets.ref, Coin.ref, CoinChart.ref, FearGreed.ref, Odds.ref, Site.ref, LinkGrowth.ref, Rankings.ref, Rivals.ref, TopPages.ref, Backlinks.ref, KeywordIdeas.ref, KeywordGap.ref, Serp.ref, PageAudit.ref, ToolShelf.ref, Brief.ref]);
 
 const Screen = defineComponent({
   name: "Screen",
   description: "One terminal screen. panels are laid out on a grid in the order given; leads are the tappable next steps shown under them.",
   props: z.object({
-    title: z.string().describe("Short screen title, e.g. 'NVDA' or 'Crypto overview'"),
+    title: z.string().describe("Short screen title, e.g. 'NVDA', 'Crypto overview' or 'stripe.com'"),
     panels: z.array(panel),
     leads: z.array(Lead.ref).optional(),
   }),
@@ -565,5 +566,5 @@ const Screen = defineComponent({
 
 export const library = createLibrary({
   root: "Screen",
-  components: [Screen, Quote, PriceChart, Financials, Insiders, Holders, OptionsChain, News, Movers, CoinMarkets, Coin, CoinChart, FearGreed, Odds, ToolShelf, Brief, Lead],
+  components: [Screen, Quote, PriceChart, Financials, Insiders, Holders, OptionsChain, News, Movers, CoinMarkets, Coin, CoinChart, FearGreed, Odds, Site, LinkGrowth, Rankings, Rivals, TopPages, Backlinks, KeywordIdeas, KeywordGap, Serp, PageAudit, ToolShelf, Brief, Lead],
 });

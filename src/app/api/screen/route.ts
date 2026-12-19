@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const command = typeof body?.command === "string" ? body.command.trim().slice(0, 200) : "";
   const context = typeof body?.context === "string" ? body.context.slice(0, 80) : "";
-  if (!command) return Response.json({ error: "Type a ticker, a coin or a question." }, { status: 400 });
+  if (!command) return Response.json({ error: "Type a ticker, a coin, a domain or a question." }, { status: 400 });
   const llm = client();
   if (!llm) return Response.json({ error: "Set LLM_API_KEY (or GROQ_API_KEY) to compose screens." }, { status: 503 });
 

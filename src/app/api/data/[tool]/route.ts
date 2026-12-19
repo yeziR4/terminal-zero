@@ -9,7 +9,7 @@ export async function GET(request: Request, context: { params: Promise<{ tool: s
 
   const params: Record<string, string> = {};
   for (const [key, value] of new URL(request.url).searchParams) {
-    if (!/^[a-z_]{1,16}$/.test(key) || value.length > 120) return Response.json({ error: "Bad parameter." }, { status: 400 });
+    if (!/^[a-z_]{1,16}$/.test(key) || value.length > 160) return Response.json({ error: "Bad parameter." }, { status: 400 });
     params[key] = value.trim();
   }
   if (params.symbol && !/^[A-Za-z0-9.\-^=]{1,12}$/.test(params.symbol)) return Response.json({ error: "Bad symbol." }, { status: 400 });

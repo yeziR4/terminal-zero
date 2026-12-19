@@ -174,7 +174,160 @@ export function sample(tool: T.ToolName, p: Record<string, string>): unknown {
         query: p.query || "",
         markets: ["by March", "by June", "before year end"].map((when, i) => ({ question: `${p.query || "Sample event"} ${when}?`, venue: i % 2 ? "Kalshi" : "Polymarket", yes: Math.round((0.2 + r() * 0.6) * 100) / 100, volume: Math.round(r() * 4e6) })),
       } satisfies T.Odds;
+    // SEO desk
+    case "site":
+    case "site_keywords":
+    case "site_rivals":
+    case "site_pages":
+    case "site_links":
+    case "link_history":
+    case "keyword_ideas":
+    case "keyword_gap":
+    case "serp":
+    case "page_audit":
+      return seo(tool, p);
     default:
       return {};
+  }
+}
+
+const clean = (value: string | undefined, fallback: string) => (value || fallback).toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/?#\s]/)[0] || fallback;
+const RIVALS = ["northwind.io", "paperlane.com", "harborpay.com", "tallyworks.co", "ledgerly.app", "brightdesk.com", "quillstack.io", "fernbank.com"];
+const TOPICS = ["pricing", "api", "login", "alternatives", "review", "integrations", "invoice template", "payment links", "checkout", "subscriptions", "fees", "docs", "for startups", "vs competitors"];
+const INTENTS = ["informational", "commercial", "navigational", "transactional"];
+
+function seo(tool: T.ToolName, p: Record<string, string>): unknown {
+  const domain = clean(p.domain, "example.com");
+  const brand = domain.split(".")[0];
+  const r = seeded(tool + domain + (p.keyword ?? "") + (p.a ?? "") + (p.b ?? "") + (p.url ?? ""));
+  const size = seeded("size" + domain)(); // one scale per domain, so its panels agree with each other
+  const pick = <V,>(list: V[]) => list[Math.floor(r() * list.length)];
+  const kw = (text: string): T.KeywordRow => {
+    const volume = Math.round((200 + r() * r() * 90000) / 10) * 10;
+    return { keyword: text, volume, difficulty: Math.round(5 + r() * 85), cpc: Math.round((0.4 + r() * 18) * 100) / 100, intent: pick(INTENTS) };
+  };
+  switch (tool) {
+    case "site": {
+      const keywords = Math.round(4000 + size * 160000);
+      const shares = [0.05, 0.09, 0.22, 0.2, 0.3, 0.14];
+      return {
+        domain,
+        rating: Math.round(48 + size * 46),
+        globalRank: Math.round(400 + (1 - size) * 90000),
+        traffic: Math.round(keywords * (3 + r() * 5)),
+        trafficValue: Math.round(keywords * (20 + r() * 40)),
+        keywords,
+        newKeywords: Math.round(keywords * 0.21),
+        upKeywords: Math.round(keywords * 0.17),
+        downKeywords: Math.round(keywords * 0.14),
+        lostKeywords: Math.round(keywords * 0.19),
+        positions: ["1", "2-3", "4-10", "11-20", "21-50", "51-100"].map((label, i) => ({ label, count: Math.round(keywords * shares[i]) })),
+        backlinks: Math.round(2e5 + size * 9e7),
+        referringDomains: Math.round(3000 + size * 480000),
+        spamScore: Math.round(1 + r() * 8),
+        brokenBacklinks: Math.round(900 + size * 400000),
+      } satisfies T.Site;
+    }
+    case "site_keywords":
+      return {
+        domain,
+        total: Math.round(4000 + size * 160000),
+        rows: TOPICS.map((topic, i) => {
+          const row = kw(i === 0 ? brand : brand + " " + topic);
+          const position = Math.max(1, Math.round(1 + r() * r() * 14));
+          return { ...row, position, previous: r() > 0.25 ? Math.max(1, position + Math.round((r() - 0.45) * 6)) : undefined, traffic: Math.round(((row.volume ?? 0) * 0.3) / position), url: i < 2 ? "/" : "/" + topic.replace(/ /g, "-") };
+        }).sort((a, b) => (b.traffic ?? 0) - (a.traffic ?? 0)),
+      } satisfies T.SiteKeywords;
+    case "site_rivals":
+      return {
+        domain,
+        rows: RIVALS.filter((rival) => rival !== domain).map((rival, i) => ({ domain: rival, shared: Math.round((30000 - i * 3200) * (0.4 + size)), avgPosition: 12 + r() * 22, traffic: Math.round(4e4 + r() * 5e6), keywords: Math.round(2e4 + r() * 1.2e6) })),
+      } satisfies T.Rivals;
+    case "site_pages":
+      return {
+        domain,
+        total: Math.round(300 + size * 9000),
+        rows: ["/", "/pricing", "/login", "/docs/getting-started", "/blog/what-is-a-payment-link", "/customers", "/integrations", "/careers"].map((path, i) => ({
+          url: "https://" + domain + path,
+          traffic: Math.round((120000 * (0.3 + size)) / (i + 1) ** 1.3),
+          keywords: Math.round(60 + r() * 900),
+          top3: Math.round(4 + r() * 120),
+        })),
+      } satisfies T.SitePages;
+    case "site_links":
+      return {
+        domain,
+        total: Math.round(3000 + size * 480000),
+        rows: ["opendocs.org", "weeklybuild.dev", "fieldnotes.blog", "stackledger.com", "launchboard.io", "citywire.news", "makersguild.co", "atlasindex.net", "devdigest.email", "papertrail.wiki"].map((source, i) => ({
+          domain: source,
+          rank: 91 - i * 3 - Math.round(r() * 2),
+          backlinks: Math.round(4 + r() * r() * 9000),
+          spam: Math.round(r() * 12),
+          firstSeen: `${2019 + Math.floor(r() * 7)}-${String(1 + Math.floor(r() * 12)).padStart(2, "0")}-${String(1 + Math.floor(r() * 27)).padStart(2, "0")}`,
+        })),
+      } satisfies T.SiteLinks;
+    case "link_history": {
+      const points: T.Point[] = [];
+      let value = (3000 + size * 480000) * 0.72;
+      for (let i = 23; i >= 0; i--) {
+        value *= 1 + (r() - 0.3) * 0.04;
+        points.push({ t: Date.UTC(2026, 11 - i, 0), c: Math.round(value) });
+      }
+      return { symbol: domain, range: "2y", points } satisfies T.History;
+    }
+    case "keyword_ideas": {
+      const seed = (p.keyword || "seo tools").toLowerCase();
+      const forms = ["", "best ", "free ", "", "", "", "", "", "", "", "", ""];
+      const tails = ["", "", "", " for small business", " pricing", " comparison", " open source", " for beginners", " examples", " template", " alternatives", " checklist"];
+      return {
+        seed,
+        total: Math.round(400 + r() * 4000),
+        rows: tails
+          .map((tail, i) => ({ ...kw(forms[i] + seed + tail), trend: Array.from({ length: 12 }, (_, m) => Math.round(400 + 300 * Math.sin((m + i) / 2) + r() * 250)) }))
+          .sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0)),
+      } satisfies T.KeywordIdeas;
+    }
+    case "keyword_gap": {
+      const a = clean(p.a, "example.com");
+      const b = clean(p.b, "example.org");
+      return {
+        a,
+        b,
+        total: Math.round(800 + r() * 12000),
+        rows: TOPICS.slice(0, 12)
+          .map((topic) => ({ ...kw("online " + topic), positionA: Math.max(1, Math.round(1 + r() * 30)), positionB: Math.max(1, Math.round(1 + r() * 30)) }))
+          .sort((x, y) => (y.volume ?? 0) - (x.volume ?? 0)),
+      } satisfies T.KeywordGap;
+    }
+    case "serp": {
+      const keyword = p.keyword || "seo tools";
+      return {
+        keyword,
+        features: ["AI Overview", "People also ask", "Related searches"],
+        checked: "2026-12-18 20:22",
+        results: ["Guide to", "Best", "What is", "Top 10", "How to choose", "A plain review of", "Free", "Compare"].map((lead, i) => ({ position: i + 1, title: `${lead} ${keyword}`, host: [...RIVALS, "example.com"][i], url: "https://" + [...RIVALS, "example.com"][i] })),
+      } satisfies T.Serp;
+    }
+    default: {
+      const address = p.url || "example.com";
+      return {
+        url: /^https?:/.test(address) ? address : "https://" + address,
+        scores: ["Performance", "Accessibility", "Best practices", "SEO"].map((label) => ({ label, score: Math.round(58 + r() * 42) })),
+        metrics: [
+          { label: "Largest paint", value: (0.9 + r() * 2.4).toFixed(1) + " s", score: Math.round(40 + r() * 60) },
+          { label: "First paint", value: (0.5 + r() * 1.2).toFixed(1) + " s", score: Math.round(60 + r() * 40) },
+          { label: "Blocking time", value: Math.round(40 + r() * 500) + " ms", score: Math.round(35 + r() * 65) },
+          { label: "Layout shift", value: (r() * 0.2).toFixed(3), score: Math.round(60 + r() * 40) },
+          { label: "Speed index", value: (0.8 + r() * 2.5).toFixed(1) + " s", score: Math.round(50 + r() * 50) },
+        ],
+        issues: [
+          { title: "Reduce unused JavaScript", detail: "Est savings of 310 KiB" },
+          { title: "Links do not have descriptive text", detail: "4 links found" },
+          { title: "Background and foreground colors do not have a sufficient contrast ratio." },
+          { title: "Use efficient cache lifetimes", detail: "Est savings of 96 KiB" },
+          { title: "Uses third-party cookies", detail: "3 cookies found" },
+        ],
+      } satisfies T.PageAudit;
+    }
   }
 }

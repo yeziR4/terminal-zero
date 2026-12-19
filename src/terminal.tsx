@@ -175,19 +175,21 @@ const tint = (text: string) => {
 };
 
 /**
- * Brand mark for a stock (by ticker) or a coin (by symbol). The picture is decoration loaded straight by the browser;
+ * Brand mark for a stock (by ticker), a coin (by symbol) or a website (its favicon, by domain). The picture is decoration loaded straight by the browser;
  * when there is none, or while a ticker is still being typed out by the model, a lettered tile stands in.
  */
-export function Logo({ kind, symbol, size = 18 }: { kind: "stock" | "coin"; symbol?: string; size?: number }) {
+export function Logo({ kind, symbol, size = 18 }: { kind: "stock" | "coin" | "site"; symbol?: string; size?: number }) {
   const { busy } = useDesk();
   const sym = (symbol ?? "").trim();
   const [failed, setFailed] = useState("");
   if (!sym) return null;
-  const clean = /^[A-Za-z0-9.\-]{1,10}$/.test(sym);
+  const clean = kind === "site" ? /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(sym) && sym.length <= 80 : /^[A-Za-z0-9.\-]{1,10}$/.test(sym);
   const src =
     kind === "stock"
       ? `https://assets.parqet.com/logos/symbol/${sym.toUpperCase().replace(".", "-")}?format=png`
-      : `https://assets.coincap.io/assets/icons/${sym.toLowerCase()}@2x.png`;
+      : kind === "coin"
+        ? `https://assets.coincap.io/assets/icons/${sym.toLowerCase()}@2x.png`
+        : `https://www.google.com/s2/favicons?domain=${sym}&sz=64`;
   const box = { width: size, height: size, fontSize: Math.max(8, Math.round(size * 0.44)) };
   if (busy || !clean || failed === src)
     return (
@@ -228,8 +230,8 @@ export function Panel(props: { title: string; tag?: string; wide?: boolean; stat
   );
 }
 
-/** Clickable ticker or coin: opens that instrument's screen. */
-export function Sym({ symbol, command, kind = "stock" }: { symbol: string; command?: string; kind?: "stock" | "coin" }) {
+/** Clickable ticker, coin or domain: opens that instrument's or site's screen. */
+export function Sym({ symbol, command, kind = "stock" }: { symbol: string; command?: string; kind?: "stock" | "coin" | "site" }) {
   const { run, busy } = useDesk();
   return (
     <button className="sym" disabled={busy} onClick={() => run(command ?? symbol)} title={"Open " + symbol}>
@@ -271,9 +273,9 @@ const COLORS = ["var(--accent)", "#f5f5f5", "#ffb454", "#ff6ad5"];
 
 /**
  * Price chart. One stock with open/high/low/close draws candles and volume; one series without them draws a line;
- * several series are rebased to percent change so they share an axis.
+ * several series are rebased to percent change so they share an axis. `unit` says what a single line counts when it is not a price.
  */
-export function Chart({ series, height = 280, kind }: { series: { name: string; points: Point[] }[]; height?: number; kind?: "stock" | "coin" }) {
+export function Chart({ series, height = 280, kind, unit }: { series: { name: string; points: Point[] }[]; height?: number; kind?: "stock" | "coin" | "site"; unit?: string }) {
   const [hover, setHover] = useState<number | null>(null); // pointer position as a fraction of the plot width
   const live = series.filter((s) => s.points.length > 1);
   if (!live.length) return <p className="fault">No price history returned.</p>;
@@ -311,7 +313,7 @@ export function Chart({ series, height = 280, kind }: { series: { name: string; 
   const long = t1 - t0 > 400 * 864e5;
   const date = (t: number, full = false) =>
     new Date(t).toLocaleDateString("en-US", long && !full ? { month: "short", year: "2-digit" } : { month: "short", day: "numeric", year: full ? "numeric" : undefined });
-  const axis = (v: number) => (rebased ? (v > 0 ? "+" : "") + v.toFixed(0) + "%" : v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v.toFixed(2));
+  const axis = (v: number) => (rebased ? (v > 0 ? "+" : "") + v.toFixed(0) + "%" : unit ? fmt.big(Math.round(v)) : v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v.toFixed(2));
   const yTicks = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => lo + (hi - lo) * f);
   const xTicks = [0.07, 0.285, 0.5, 0.715, 0.93].map((f) => {
     const i = Math.round(f * (n - 1));
@@ -358,7 +360,7 @@ export function Chart({ series, height = 280, kind }: { series: { name: string; 
           </>
         ) : (
           <span>
-            {lines[0].name} <b>{fmt.money(shown.c)}</b>
+            {lines[0].name} <b>{unit ? fmt.num(shown.c, 0) + " " + unit : fmt.money(shown.c)}</b>
           </span>
         )}
         <span className="grow" />
