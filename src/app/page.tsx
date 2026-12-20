@@ -2,6 +2,7 @@
 import { Renderer } from "@openuidev/react-lang";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { library } from "../library";
+import { fetchThroughHost } from "../lib/retry";
 import type { Coins, Receipt } from "../lib/types";
 import { DeskContext, Logo, arrow, fmt, tone, useData, useDesk } from "../terminal";
 
@@ -160,7 +161,7 @@ export default function Page() {
       setInput("");
       const patch = (change: Partial<Screen>) => setScreens((list) => list.map((s) => (s.id === id ? { ...s, ...change } : s)));
       try {
-        const response = await fetch("/api/screen", {
+        const response = await fetchThroughHost("/api/screen", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ command, context }),

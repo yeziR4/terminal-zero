@@ -57,6 +57,7 @@ End card (optional, 2 seconds): "Terminal Zero · built with OpenUI and Monid".
 
 ### If something goes wrong in the live take
 
+- **The page itself shows only "Error - Request ID …" or "Internal Server Error":** the host failed before the app ran. Nothing was spent. Wait ten seconds and reload; this is the one case where reloading the live address is allowed. If it keeps failing for more than two minutes, stop and tell the owner.
 - **"The model could not compose this screen":** this is the AI model's rate limit, and it cost nothing. Wait 30 seconds and enter the same command once more.
 - **A panel shows "Monid declined the call":** the wallet has run out. Do not retry. If it happens in shot 5, drop shot 5 and go from shot 4 straight to shot 6. If it happens in shot 4, keep the panels that did fill and carry on.
 - **One panel shows any other error:** leave it, keep going, and frame the shot on the panels that worked.

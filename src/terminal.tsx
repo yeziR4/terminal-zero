@@ -1,5 +1,6 @@
 // Shared client runtime for the panels: the desk context, the data hook, formatters, the panel frame and the chart.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { fetchThroughHost } from "./lib/retry";
 import { routesFor, type Route } from "./lib/routes";
 import type { Envelope, Point, Receipt, ToolName } from "./lib/types";
 
@@ -39,7 +40,7 @@ export function useData<T>(tool: ToolName, params: Record<string, string | numbe
     let request = inflight.get(query);
     const first = !request;
     if (!request) {
-      request = fetch(query).then(async (response) => {
+      request = fetchThroughHost(query).then(async (response) => {
         const body = await response.json().catch(() => null);
         if (!response.ok) throw new Error(body?.error || "The data call failed.");
         return body as Envelope<unknown>;
