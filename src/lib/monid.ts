@@ -2,6 +2,7 @@
 import type { Catalog, Receipt, ToolName } from "./types";
 import { adapters } from "./adapters";
 import { MonidError } from "./errors";
+import { belowFloor } from "./guard";
 import { sample } from "./sample";
 
 export { MonidError };
@@ -89,7 +90,8 @@ export async function callTool(tool: ToolName, params: Record<string, string>, s
     return { data, receipts: [{ tool, provider: "monid", endpoint: "/public/v1/endpoints", cost: 0, cached: false, sample: false, at, ms: Date.now() - at }] satisfies Receipt[] };
   }
   // ?sample in the page address forces sample data, so the interface can be rehearsed without spending credit.
-  if (!live() || params.sample) {
+  // A public deployment also falls back to sample data once the wallet reaches its floor.
+  if (!live() || params.sample || (await belowFloor(signal))) {
     if (params.sample === "slow") await new Promise((resolve) => setTimeout(resolve, 1500 + Math.random() * 3000));
     return { data: sample(tool, params), receipts: [{ tool, provider: "sample", endpoint: "/" + tool, cost: 0, cached: false, sample: true, at, ms: 0 }] satisfies Receipt[] };
   }

@@ -1,6 +1,7 @@
 import { generateSystemPrompt } from "@openuidev/lang-core";
 import OpenAI from "openai";
 import library from "../../../generated/spec.json";
+import { screenLimit, take, visitor } from "../../../lib/guard";
 import { sameOrigin } from "../../../lib/origin";
 import { examples, rules } from "../../../lib/prompt";
 
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
   const command = typeof body?.command === "string" ? body.command.trim().slice(0, 200) : "";
   const context = typeof body?.context === "string" ? body.context.slice(0, 80) : "";
   if (!command) return Response.json({ error: "Type a ticker, a coin, a domain or a question." }, { status: 400 });
+  if (!take("screen", visitor(request), screenLimit()))
+    return Response.json({ error: `This public demo allows ${screenLimit()} screens per visitor every ten minutes. Try again shortly.` }, { status: 429 });
   const llm = client();
   if (!llm) return Response.json({ error: "Set LLM_API_KEY (or GROQ_API_KEY) to compose screens." }, { status: 503 });
 

@@ -1,4 +1,5 @@
-import { callTool, MonidError } from "../../../../lib/monid";
+import { callLimit, giveBack, take, visitor } from "../../../../lib/guard";
+import { callTool, live, MonidError } from "../../../../lib/monid";
 import { sameOrigin } from "../../../../lib/origin";
 import { TOOLS, type ToolName } from "../../../../lib/types";
 
@@ -14,9 +15,17 @@ export async function GET(request: Request, context: { params: Promise<{ tool: s
   }
   if (params.symbol && !/^[A-Za-z0-9.\-^=]{1,12}$/.test(params.symbol)) return Response.json({ error: "Bad symbol." }, { status: 400 });
 
+  // Only calls that can cost money count against a visitor's limit.
+  const who = visitor(request);
+  const metered = live() && !params.sample && tool !== "discover";
+  if (metered && !take("data", who, callLimit()))
+    return Response.json({ error: `This public demo allows ${callLimit()} live calls per visitor every ten minutes. Add ?sample to the address to keep exploring on sample data.` }, { status: 429 });
+
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(45000)]);
   try {
-    return Response.json(await callTool(tool as ToolName, params, signal));
+    const result = await callTool(tool as ToolName, params, signal);
+    if (metered && result.receipts.every((r) => r.cached || r.sample)) giveBack("data", who);
+    return Response.json(result);
   } catch (error) {
     const status = error instanceof MonidError ? error.status : 502;
     const message = signal.aborted ? "The data call timed out." : error instanceof MonidError ? error.message : "The data call failed.";

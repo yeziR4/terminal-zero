@@ -110,6 +110,17 @@ Both keys stay on the server. `npm run build` and `npm run typecheck` both pass.
 
 Add `?sample` to the address (`http://localhost:3210/?sample`) to run every panel on labelled sample data without spending credit, or `?sample=slow` to rehearse with realistic waits.
 
+## Hosting it publicly
+
+The repository carries a `netlify.toml`, and any host that runs Next.js works. A public copy spends the owner's Monid credit, so two optional variables put a lid on it:
+
+| Variable | Effect |
+|---|---|
+| `MONID_FLOOR` | Once the Monid balance falls to this many dollars, the deployment stops paying and serves labelled sample data. |
+| `RATE_LIMIT` | Live data calls one visitor may make in ten minutes. Screens are limited to half that number. Cached and sample calls do not count. |
+
+The visitor limit is counted in memory, so on serverless hosting it is a brake on bursts and not an exact meter. The floor is checked against the real balance and is the hard stop. Paid routes also refuse requests that do not come from the app's own pages.
+
 ## What it does not replace
 
 - **Real-time feeds.** Quotes are as fresh as the provider's page, and repeat views are cached for five minutes.
@@ -132,6 +143,7 @@ src/
   app/api/screen/route.ts  streams OpenUI Lang from the model
   app/api/data/[tool]/     one route for every panel's data
   lib/monid.ts             Monid client: run, poll, cache, receipts, catalogue search
+  lib/guard.ts             spend limits for a public deployment
   lib/adapters.ts          provider payload -> normalised panel data (markets)
   lib/seo.ts               the same for the SEO desk
   lib/routes.ts            which Monid endpoint each panel calls, and its list price

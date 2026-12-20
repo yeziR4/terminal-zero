@@ -2,6 +2,8 @@
 
 The entry needs a roughly one-minute video on YouTube or Loom. This is a shot list with the words to say. The lines are a draft: say them your own way.
 
+Handing the video to someone else or to an agent? Give them [VIDEO_BRIEF.md](VIDEO_BRIEF.md) instead: it is the same script written to stand on its own.
+
 ## Before recording
 
 - **Credits:** one cold run of this script costs about $0.20. Claim the $10 buildathon credit first; the balance was about $0.18 on 18 December, which is not enough for a full take.
