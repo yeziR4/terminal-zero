@@ -2,7 +2,7 @@
 
 The entry needs a roughly one-minute video on YouTube or Loom. This is a shot list with the words to say. The lines are a draft: say them your own way.
 
-Handing the video to someone else or to an agent? Give them [VIDEO_BRIEF.md](VIDEO_BRIEF.md) instead: it is the same script written to stand on its own.
+Handing the video to someone else or to an agent? Give them [VIDEO_BRIEF.md](VIDEO_BRIEF.md) instead. It stands on its own and uses a shorter take that costs about $0.13 (market movers, a site report, one keyword click), for when credit is tight. The script below is the fuller version at about $0.20.
 
 ## Before recording
 
@@ -43,6 +43,8 @@ If there is time to spare, swap the keyword shot for `app store rankings for tra
 ## Entry form text (draft)
 
 - **Name:** Terminal Zero
+- **Live:** https://terminal-zero-desk.netlify.app
+- **Repo:** https://github.com/yeziR4/terminal-zero
 - **One line:** We killed the Bloomberg Terminal and Semrush: type a ticker or a domain, get the screen drawn in OpenUI, pay Monid by the call.
 - **Track:** Application. Select **Best Use of Monid**.
 
