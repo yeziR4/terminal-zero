@@ -20,9 +20,9 @@ Three facts the video must get across:
 
 ## Where to record
 
-- **App address:** `[HOSTED URL — fill in before handing this over]`
+- **App address:** `https://terminal-zero-desk.netlify.app`
 - **Window:** 1440 wide or more, browser zoom 100%, no bookmarks bar, no other tabs, no extensions showing.
-- **Free rehearsal:** add `?sample=slow` to the address. Every panel then runs on sample data with realistic waits. Sample panels carry a yellow SAMPLE tag, so **never use sample footage in the final cut.**
+- **Free rehearsal:** add `?sample=slow` to the address (`https://terminal-zero-desk.netlify.app/?sample=slow`). Every panel then runs on sample data with realistic waits. Sample panels carry a yellow SAMPLE tag, so **never use sample footage in the final cut.**
 - **Live take:** use the plain address. The status bar at the bottom left must read **MONID LIVE**. If it reads SAMPLE DATA, stop and tell the owner.
 - One full live take costs about 20 cents of the owner's data credit. Rehearse on sample data and keep live takes to three or fewer.
 

@@ -2,6 +2,8 @@
 
 **We killed the Bloomberg Terminal and Semrush.** Type a ticker, a coin, a domain or a question and get a working screen. For markets: quotes, charts, financials, insider and Congress trades, holders, options, crypto and prediction-market odds. For websites: authority, search traffic, ranking keywords, rivals, backlinks, keyword research, the live Google page and page audits. Every figure comes from a [Monid](https://monid.ai) tool call billed by the call, and the running cost sits in the corner of the screen next to the seat prices it replaces.
 
+**Try it:** [terminal-zero-desk.netlify.app](https://terminal-zero-desk.netlify.app). Add `?sample` to the address to explore on sample data.
+
 Built for [Burn The Chat](https://www.burnthechat.com/), the OpenUI buildathon. Application track, Best Use of Monid.
 
 | | Bloomberg Terminal | Semrush | Terminal Zero |
