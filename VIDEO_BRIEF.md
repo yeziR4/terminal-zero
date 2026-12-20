@@ -31,15 +31,14 @@ Three facts the video must get across:
 
 | | Address | Cost |
 |---|---|---|
-| Rehearsal | `http://localhost:3210/?sample=slow` | free |
-| Live take | `http://localhost:3210/` | about $0.13, once |
+| Rehearsal | `https://terminal-zero-desk.netlify.app/?sample=slow` | free |
+| Live take | `https://terminal-zero-desk.netlify.app/` | about $0.13, once |
 
-- The app is already running on the owner's machine at that address. If it does not open, stop and tell the owner; do not try to start or fix it.
 - **Rehearsal** runs every panel on sample data with realistic waits. Sample panels carry a yellow SAMPLE tag and the status bar reads SAMPLE DATA. **Never use sample footage in the final cut.**
-- **Live take:** the status bar at the bottom left must read **MONID LIVE** before you type anything. If it reads SAMPLE DATA, stop and tell the owner.
-- Open the live address **once**, right before recording, and do not reload it.
+- **The live address spends money every time it is opened** (about a tenth of a cent for the ticker tape), so open it **once**, right before recording, and do not reload it. Do all rehearsal on the sample address.
+- **Live take:** within a few seconds of opening, the status bar at the bottom left must read **MONID LIVE**. If it reads SAMPLE DATA, the wallet is empty: stop, do not record, and tell the owner.
 - **Window:** 1440 wide or more, browser zoom 100%, no bookmarks bar, no other tabs, no extensions showing.
-- A public copy exists at `https://terminal-zero-desk.netlify.app`, but it serves sample data. Do not record there.
+- The host adds a small "Powered by Netlify" badge in the bottom-right corner. Leave it; do not crop or paint over it.
 
 ## Shot list
 
