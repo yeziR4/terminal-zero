@@ -304,9 +304,9 @@ export default function Page() {
                     {BITS}
                   </pre>
                   <div>
-                    <p className={"pill" + (sample ? " sample" : "")}>
+                    <p className={"pill" + (sampled ? " sample" : "")}>
                       <i />
-                      {sample ? "Sample data" : "Live"} · 26 Monid endpoints · 10 providers · screens in OpenUI
+                      {sampled ? "Sample data" : "Live"} · 26 Monid endpoints · 10 providers · screens in OpenUI
                     </p>
                     <h1>
                       We killed the <s>Bloomberg Terminal</s>
